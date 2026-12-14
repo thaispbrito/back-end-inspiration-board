@@ -1,5 +1,7 @@
 # Inspiration Board: Back-end Layer
 
+[![Python CI](https://github.com/thaispbrito/back-end-inspiration-board/actions/workflows/python-ci.yml/badge.svg)](https://github.com/thaispbrito/back-end-inspiration-board/actions/workflows/python-ci.yml)
+
 This scaffold includes the following:
 
 ## `app/__init__.py`
