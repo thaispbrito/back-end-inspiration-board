@@ -18,6 +18,7 @@ def clean_cards():
     db.session.query(Card).delete()
     db.session.commit()
 
+
 # Successfully create a Card
 def test_create_card(client):
     # Arrange
@@ -35,6 +36,7 @@ def test_create_card(client):
     # Assert
     assert response.status_code == 201
     assert response_body["message"] == "Amazing idea!"
+
 
 # Card must contain a message
 def test_create_card_must_contain_message(client):
@@ -57,6 +59,7 @@ def test_create_card_must_contain_message(client):
     }
 
     assert db.session.scalars(db.select(Card)).all() == []
+
 
 # Card message cannot be empty
 def test_create_card_message_cannot_be_empty(client):
@@ -99,3 +102,43 @@ def test_create_card_message_cannot_be_whitespace(client):
 
     assert db.session.scalars(db.select(Card)).all() == []
 
+
+# Card message cannot exceed 40 characters
+def test_create_card_message_cannot_exceed_40_characters(client):
+    # Arrange
+    clean_cards()
+    board = create_board()
+
+    # Act
+    response = client.post(
+        f"/boards/{board.board_id}/cards",
+        json={"message": "A" * 41}
+    )
+
+    response_body = response.get_json()
+
+    # Assert
+    assert response.status_code == 400
+    assert response_body == {"details": "Message cannot contain more than 40 characters"}
+
+    assert db.session.scalars(db.select(Card)).all() == []
+
+
+# Card message can contain exactly 40 characters
+def test_create_card_message_can_contain_40_characters(client):
+    # Arrange
+    clean_cards()
+    board = create_board()
+    message = "A" * 40
+
+    # Act
+    response = client.post(
+        f"/boards/{board.board_id}/cards",
+        json={"message": message}
+    )
+
+    response_body = response.get_json()
+
+    # Assert
+    assert response.status_code == 201
+    assert response_body["message"] == message
