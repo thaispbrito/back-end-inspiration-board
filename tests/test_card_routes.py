@@ -2,7 +2,7 @@ from app.db import db
 from app.models.board import Board
 from app.models.card import Card
 
-# Temporary helper for the tests while waiting for the one_board fixture to be implemented
+# Temporary helpers
 def create_board():
     new_board = Board(
         title="Weekend Plans",
@@ -14,9 +14,14 @@ def create_board():
 
     return new_board
 
+def clean_cards():
+    db.session.query(Card).delete()
+    db.session.commit()
+
 # Successfully create a Card
 def test_create_card(client):
     # Arrange
+    clean_cards()
     board = create_board()
 
     # Act
@@ -31,9 +36,32 @@ def test_create_card(client):
     assert response.status_code == 201
     assert response_body["message"] == "Amazing idea!"
 
+# Card must contain a message
+def test_create_card_must_contain_message(client):
+    # Arrange
+    clean_cards()
+    board = create_board()
+
+    # Act
+    response = client.post(
+        f"/boards/{board.board_id}/cards",
+        json={}
+    )
+
+    response_body = response.get_json()
+
+    # Assert
+    assert response.status_code == 400
+    assert response_body == {
+        "details": "Message is required"
+    }
+
+    assert db.session.scalars(db.select(Card)).all() == []
+
 # Card message cannot be empty
 def test_create_card_message_cannot_be_empty(client):
     # Arrange
+    clean_cards()
     board = create_board()
 
     # Act
@@ -54,6 +82,7 @@ def test_create_card_message_cannot_be_empty(client):
 # Card message cannot contain only whitespace
 def test_create_card_message_cannot_be_whitespace(client):
     # Arrange
+    clean_cards()
     board = create_board()
 
     # Act
