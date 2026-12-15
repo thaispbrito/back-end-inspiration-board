@@ -14,3 +14,20 @@ def create_board():
 
     return new_board
 
+# Successfully create a Card
+def test_create_card(client):
+    # Arrange
+    board = create_board()
+
+    # Act
+    response = client.post(
+        f"/boards/{board.board_id}/cards",
+        json={"message": "Amazing idea!"}
+    )
+
+    response_body = response.get_json()
+
+    # Assert
+    assert response.status_code == 201
+    assert response_body["message"] == "Amazing idea!"
+
