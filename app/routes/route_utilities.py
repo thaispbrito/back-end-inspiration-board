@@ -22,8 +22,10 @@ def create_model(cls, model_data):
     try:
         new_model = cls.from_dict(model_data)
     except (KeyError, ValueError) as e:
-        response = {"details": str(e) if str(e) else "Invalid data"}
-        abort(make_response(response, 400))
+        # str() of a KeyError adds quotes: "'Message is required'"
+        # e.args[0] is the original message without them
+        message = e.args[0] if e.args else "Invalid data"
+        abort(make_response({"details": message}, 400))
 
     db.session.add(new_model)
     db.session.commit()

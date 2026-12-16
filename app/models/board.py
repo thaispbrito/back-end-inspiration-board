@@ -1,6 +1,9 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from typing import TYPE_CHECKING
 from ..db import db
 
+if TYPE_CHECKING:
+    from .card import Card
 
 class Board(db.Model):
     board_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -11,4 +14,28 @@ class Board(db.Model):
         back_populates="board",
         cascade="all, delete-orphan",
     )
+
+    def to_dict(self):
+        return dict(
+            board_id=self.board_id,
+            title=self.title,
+            owner=self.owner,
+        )
+
+    @classmethod
+    def from_dict(cls, board_data):
+        if "title" not in board_data:
+            raise ValueError("Title is required")
+        if "owner" not in board_data:
+            raise ValueError("Owner is required")
+
+        title = board_data["title"]
+        owner = board_data["owner"]
+
+        if not isinstance(title, str) or not title.strip():
+            raise ValueError("Title cannot be empty")
+        if not isinstance(owner, str) or not owner.strip():
+            raise ValueError("Owner cannot be empty")
+
+        return cls(title=title.strip(), owner=owner.strip())
     
