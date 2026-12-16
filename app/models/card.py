@@ -18,4 +18,40 @@ class Card(db.Model):
     )
 
     board: Mapped["Board"] = relationship(back_populates="cards")
-    
+
+    def to_dict(self):
+        return dict(
+            card_id=self.card_id,
+            message=self.message,
+            likes_count=self.likes_count,
+            board_id=self.board_id,
+        )
+
+    @classmethod
+    def from_dict(cls, card_data):
+        if "message" not in card_data:
+            raise KeyError("Message is required")
+
+        message = card_data["message"]
+
+        if not isinstance(message, str):
+            raise ValueError("Message must be text")
+
+        if message == "":
+            raise ValueError("Message cannot be empty")
+
+        if not message.strip():
+            raise ValueError("Please enter a valid message")
+
+        message = message.strip()
+
+        if len(message) > 40:
+            raise ValueError("Message cannot contain more than 40 characters")
+
+        new_card = cls(
+            message=message,
+            board_id=card_data["board_id"],
+            likes_count=0
+        )
+
+        return new_card
