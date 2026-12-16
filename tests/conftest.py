@@ -41,7 +41,7 @@ def client(app):
 def one_board(app):
     new_board = Board(
         title="Weekend Plans",
-        owner="Thais"
+        owner="Maria"
     )
 
     db.session.add(new_board)
