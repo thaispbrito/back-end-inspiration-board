@@ -26,8 +26,9 @@ def create_model(cls, model_data):
 
     return new_model.to_dict(), 201
 
-def get_models(cls):
-    query = db.select(cls)
+def get_models(cls, primary_key):
+    query = db.select(cls).order_by(getattr(cls, primary_key))
+
     models = db.session.scalars(query)
     models_response = [model.to_dict() for model in models]
 
