@@ -35,6 +35,7 @@ jobs:
     env:
       FLASK_APP: app
       SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://postgres@localhost:5432/inspiration_board_test
+      SQLALCHEMY_TEST_DATABASE_URI: postgresql+psycopg2://postgres@localhost:5432/inspiration_board_test
 
     steps:
       - name: Check out repository
