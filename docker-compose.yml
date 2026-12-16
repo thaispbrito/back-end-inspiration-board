@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16
+    container_name: inspiration_board_db
+    environment:
+      POSTGRES_DB: inspiration_board_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql
+
+volumes:
+  postgres_data:
