@@ -1,0 +1,1 @@
+CREATE DATABASE inspiration_board_test;
