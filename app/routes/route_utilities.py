@@ -1,18 +1,22 @@
 from flask import abort, make_response
 from ..db import db
 
-def validate_model(cls, id, primary_key):
+def validate_model(cls, id):
     try:
         id = int(id)
     except (ValueError, TypeError):
         abort(make_response({"message": f"{cls.__name__} {id} invalid"}, 400))
 
+    primary_key = f"{cls.__name__.lower()}_id"
+
     query = db.select(cls).where(getattr(cls, primary_key) == id)
     model = db.session.scalar(query)
+
     if not model:
         abort(make_response({"message": f"{cls.__name__} {id} not found"}, 404))
 
     return model
+
 
 def create_model(cls, model_data):
     try:
@@ -26,9 +30,11 @@ def create_model(cls, model_data):
 
     return new_model.to_dict(), 201
 
-def get_models(cls, primary_key):
-    query = db.select(cls).order_by(getattr(cls, primary_key))
 
+def get_models(cls):
+    primary_key = f"{cls.__name__.lower()}_id"
+
+    query = db.select(cls).order_by(getattr(cls, primary_key))
     models = db.session.scalars(query)
     models_response = [model.to_dict() for model in models]
 
