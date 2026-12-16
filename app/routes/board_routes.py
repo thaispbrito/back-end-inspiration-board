@@ -10,7 +10,7 @@ bp = Blueprint("boards_bp", __name__, url_prefix="/boards")
 
 def get_board_by_id(board_id):
     """Retrieve a board by ID. Returns 400 if the ID isn't a number, 404 if the board doesn't exist."""
-    return validate_model(Board, board_id, "board_id")
+    return validate_model(Board, board_id)
 
 
 @bp.post("/<board_id>/cards")
