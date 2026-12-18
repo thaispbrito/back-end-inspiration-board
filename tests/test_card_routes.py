@@ -9,14 +9,14 @@ def test_create_card(client, one_board):
     # Act
     response = client.post(
         f"/boards/{one_board.board_id}/cards",
-        json={"message": "Amazing idea!"}
+        json={"message": "Go skiing this weekend!"}
     )
 
     response_body = response.get_json()
 
     # Assert
     assert response.status_code == 201
-    assert response_body["message"] == "Amazing idea!"
+    assert response_body["message"] == "Go skiing this weekend!"
     assert response_body["likes_count"] == 0
 
 
@@ -112,3 +112,36 @@ def test_create_card_message_can_contain_40_characters(client, one_board):
     # Assert
     assert response.status_code == 201
     assert response_body["message"] == message
+
+
+### Tests for Reading all Cards on a Board ###
+
+def test_get_cards_for_board_no_cards(client, one_board):
+    response = client.get(f"/boards/{one_board.board_id}/cards")
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "board_id": one_board.board_id,
+        "title": "Weekend Plans",
+        "owner": "Maria",
+        "cards": [],
+    }
+
+
+def test_get_cards_for_board_with_cards(client, board_with_cards):
+    response = client.get(f"/boards/{board_with_cards.board_id}/cards")
+    response_body = response.get_json()
+
+    assert response.status_code == 200
+    assert response_body["board_id"] == board_with_cards.board_id
+    assert [card["message"] for card in response_body["cards"]] == [
+        "First card",
+        "Second card",
+    ]
+
+
+def test_get_cards_for_board_not_found(client):
+    response = client.get("/boards/999/cards")
+
+    assert response.status_code == 404
+    assert response.get_json() == {"message": "Board 999 not found"}

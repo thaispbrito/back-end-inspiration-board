@@ -36,7 +36,6 @@ def client(app):
     return app.test_client()
 
 
-# Creates one Board for Card tests
 @pytest.fixture
 def one_board(app):
     new_board = Board(
@@ -48,3 +47,15 @@ def one_board(app):
     db.session.commit()
 
     return new_board
+
+
+@pytest.fixture
+def board_with_cards(app, one_board):
+    one_board.cards.extend([
+        Card(message="First card"),
+        Card(message="Second card"),
+    ])
+    
+    db.session.commit()
+
+    return one_board
