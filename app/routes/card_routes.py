@@ -29,3 +29,13 @@ def update_card_likes_count(card_id):
     db.session.commit()
 
     return Response(status=204, mimetype="application/json")
+
+
+@bp.delete("/<card_id>")
+def delete_card(card_id):
+    """Delete a card by ID. The card ID comes from the URL, not the request body."""
+    card = get_card_by_id(card_id)
+    db.session.delete(card)
+    db.session.commit()
+
+    return Response(status=204, mimetype="application/json")

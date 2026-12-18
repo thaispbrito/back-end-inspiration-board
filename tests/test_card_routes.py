@@ -141,10 +141,10 @@ def test_get_cards_for_board_with_cards(client, board_with_cards):
 
 
 def test_get_cards_for_board_not_found(client):
-    response = client.get("/boards/999/cards")
+    response = client.get("/boards/1000/cards")
 
     assert response.status_code == 404
-    assert response.get_json() == {"message": "Board 999 not found"}
+    assert response.get_json() == {"message": "Board 1000 not found"}
 
 
 ### Tests for Updating a Like Count for a Card ###
@@ -209,13 +209,13 @@ def test_unlike_card_does_not_decrease_likes_below_zero(
 def test_like_card_not_found(client):
     # Act
     response = client.put(
-        "/cards/999/like",
+        "/cards/1000/like",
         json={"delta": 1},
     )
 
     # Assert
     assert response.status_code == 404
-    assert response.get_json() == {"message": "Card 999 not found"}
+    assert response.get_json() == {"message": "Card 1000 not found"}
 
 
 def test_like_card_invalid_id(client):
@@ -224,6 +224,41 @@ def test_like_card_invalid_id(client):
         "/cards/not-a-number/like",
         json={"delta": 1},
     )
+
+    # Assert
+    assert response.status_code == 400
+    assert response.get_json() == {
+        "message": "Card not-a-number invalid"
+    }
+
+
+### Tests for Deleting a Card ###
+
+def test_delete_card(client, board_with_cards):
+    # Arrange
+    card = board_with_cards.cards[0]
+    card_id = card.card_id
+
+    # Act
+    response = client.delete(f"/cards/{card_id}")
+
+    # Assert
+    assert response.status_code == 204
+    assert db.session.get(Card, card_id) is None
+
+
+def test_delete_card_not_found(client):
+    # Act
+    response = client.delete("/cards/1000")
+
+    # Assert
+    assert response.status_code == 404
+    assert response.get_json() == {"message": "Card 1000 not found"}
+
+
+def test_delete_card_invalid_id(client):
+    # Act
+    response = client.delete("/cards/not-a-number")
 
     # Assert
     assert response.status_code == 400
