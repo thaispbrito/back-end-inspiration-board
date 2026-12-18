@@ -21,3 +21,15 @@ def create_card_for_board(board_id):
     data["board_id"] = board.board_id
 
     return create_model(Card, data)
+
+
+@bp.get("/<board_id>/cards")
+def get_all_cards_from_board(board_id):
+    """Read all cards from a board. The board ID comes from the URL, not the request body."""
+    board = get_board_by_id(board_id)
+    cards = [card.to_dict() for card in board.cards]
+
+    board_dict = board.to_dict()
+    board_dict["cards"] = cards
+
+    return board_dict
