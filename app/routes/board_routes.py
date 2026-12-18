@@ -17,7 +17,7 @@ def get_board_by_id(board_id):
 def create_card_for_board(board_id):
     """Create a card on a board. The board ID comes from the URL, not the request body."""
     board = get_board_by_id(board_id)
-    data = request.get_json(silent=True) or {}
+    data = request.get_json()
     data["board_id"] = board.board_id
 
     return create_model(Card, data)

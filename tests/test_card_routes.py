@@ -2,6 +2,8 @@ from app.db import db
 from app.models.card import Card
 
 
+### Tests for Creating a Card on a Board ###
+
 # Successfully create a Card
 def test_create_card(client, one_board):
     # Act
@@ -15,6 +17,7 @@ def test_create_card(client, one_board):
     # Assert
     assert response.status_code == 201
     assert response_body["message"] == "Amazing idea!"
+    assert response_body["likes_count"] == 0
 
 
 # Card must contain a message
