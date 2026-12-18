@@ -2,13 +2,10 @@
 
 [![Python CI](https://github.com/thaispbrito/back-end-inspiration-board/actions/workflows/python-ci.yml/badge.svg)](https://github.com/thaispbrito/back-end-inspiration-board/actions/workflows/python-ci.yml)
 
+
 ## Overview
 
-The Inspiration Board backend is a REST API built with Python and Flask. It provides endpoints for creating and managing boards, adding and managing cards, tracking card likes, and storing board background images.
-
-Each board has a title and an owner and can contain multiple cards. Users can create boards, add messages to them, like cards, upload a background image for a board, and delete boards or individual cards.
-
-The backend uses PostgreSQL for persistent data storage and SQLAlchemy for database operations. Flask-Migrate manages database schema changes. Board background images are stored in an AWS S3 bucket, and the database stores only each image's URL.
+The Inspiration Board backend is a REST API built with Python and Flask. Boards and cards are stored in PostgreSQL (run in Docker locally) and accessed through SQLAlchemy models. Each card has a message and an optional image, which is stored in AWS S3; the database keeps only its URL.
 
 ## Features
 
@@ -24,36 +21,33 @@ The backend uses PostgreSQL for persistent data storage and SQLAlchemy for datab
 - Like a card, which updates its `likes_count`.
 - Delete a card.
 
-### Board Image Storage
-- Upload a background image to a board (`multipart/form-data`).
+### Card Images
+- Add an image to a card, so a card can show text and an image (`multipart/form-data`).
 - Store the image file in an AWS S3 bucket.
-- Save the image URL on the board in PostgreSQL.
-- Remove a board's background image, which deletes the file from S3 and clears the URL.
+- Save the image URL on the card in PostgreSQL.
+- Remove a card's image, which deletes the file from S3 and clears the URL.
 
 ## Technology Stack
-
-| Technology | Purpose |
+| Tech | Purpose |
 |---|---|
-| Python | Backend programming language |
-| Flask | REST API framework |
-| Flask-SQLAlchemy | Database ORM |
-| SQLAlchemy | Database models and queries |
-| Flask-Migrate | Database migrations |
-| PostgreSQL | Relational database |
-| Alembic | Database migration management |
-| AWS S3 | Object storage for board background images |
-| boto3 | AWS SDK used to upload and delete S3 objects |
-| Docker Compose | Local database environment |
-| pytest | Backend testing |
-| pytest-cov | Test coverage reports |
-| Flake8 | Python linting |
-| GitHub Actions | Continuous integration |
+| ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white) | Programming language |
+| ![Flask](https://img.shields.io/badge/Flask-3BABC3?style=for-the-badge&logo=flask&logoColor=white) | REST API framework |
+| ![Flask-SQLAlchemy](https://img.shields.io/badge/Flask--SQLAlchemy-3BABC3?style=for-the-badge&logo=flask&logoColor=white) | Database ORM |
+| ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white) | Database models and queries |
+| ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white) | Relational database |
+| ![Alembic](https://img.shields.io/badge/Alembic-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white) | Database migration management |
+| ![AWS S3](https://img.shields.io/badge/AWS%20S3-FF9900?style=for-the-badge) | Object storage for card images |
+| ![boto3](https://img.shields.io/badge/boto3-FF9900?style=for-the-badge) | AWS SDK used to upload and delete S3 objects |
+| ![Docker](https://img.shields.io/badge/Docker-6172FF?style=for-the-badge&logo=docker&logoColor=white) | Runs the local PostgreSQL database (with Docker Compose) |
+| ![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white) | Backend testing |
+| ![Flake8](https://img.shields.io/badge/Flake8-3776AB?style=for-the-badge&logo=python&logoColor=white) | Python linting |
+| ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-00000?style=for-the-badge&logo=githubactions&logoColor=white) | Continuous integration |
 
 ## System Architecture
 
 The backend receives HTTP requests from the React frontend and communicates with PostgreSQL to create, retrieve, update, and delete records.
 
-AWS S3 handles board image storage separately from the relational database. The image file goes to S3, and only its URL is saved in the `board` table.
+AWS S3 handles card image storage separately from the relational database. The image file goes to S3, and only its URL is saved in the `card` table.
 
 In local development, PostgreSQL runs in a Docker container started with Docker Compose. The Flask app runs on your machine and connects to it on port `5433`. In CI, GitHub Actions starts its own PostgreSQL service container instead.
 
@@ -61,7 +55,7 @@ In local development, PostgreSQL runs in a Docker container started with Docker 
 flowchart LR
     FE["React Frontend"]
     API["Flask REST API<br/>flask run"]
-    S3[("AWS S3<br/>board images")]
+    S3[("AWS S3<br/>card images")]
 
     subgraph Docker["Docker Compose (local)"]
         DB[("PostgreSQL 16<br/>inspiration_board_db<br/>dev + test databases")]
@@ -119,7 +113,6 @@ erDiagram
         int board_id PK "NOT NULL"
         string title "NOT NULL"
         string owner "NOT NULL"
-        string image_url "nullable, null if no image"
     }
 
     CARDS {
@@ -127,6 +120,7 @@ erDiagram
         int board_id FK "NOT NULL"
         string message "NOT NULL"
         int likes_count "NOT NULL, starts at 0"
+        string image_url "nullable, null if no image"
     }
 ```
 
@@ -137,9 +131,6 @@ erDiagram
 | `board_id` | Integer | No | Primary key, auto-increments |
 | `title` | String | No | Board title |
 | `owner` | String | No | Board owner |
-| `image_url` | String | Yes | Public S3 URL of the board background image; `null` when the board has no image |
-
-`image_url` is the only nullable column. It is added by the image upload migration, so boards that already exist keep working without an image.
 
 ### Card Model
 
@@ -149,6 +140,9 @@ erDiagram
 | `board_id` | Integer | No | Foreign key referencing `board.board_id` |
 | `message` | String | No | Card message, 40 characters or less |
 | `likes_count` | Integer | No | Number of likes; defaults to 0 |
+| `image_url` | String | Yes | Public S3 URL of the card's image; `null` when the card has no image |
+
+`image_url` is the only nullable column. It is added by the image upload migration, so cards that already exist keep working without an image. A card always needs a message; the image is optional.
 
 `card.board_id` was nullable in the first migration. Migration `62654bd324ea` made it NOT NULL, so a card can't be saved without a board.
 
@@ -221,7 +215,7 @@ S3_BUCKET_NAME=your-bucket-name
 | `AWS_ACCESS_KEY_ID` | AWS credentials; read by boto3 automatically |
 | `AWS_SECRET_ACCESS_KEY` | AWS credentials; read by boto3 automatically |
 | `AWS_REGION` | Region the S3 bucket is in, e.g. `us-west-2` |
-| `S3_BUCKET_NAME` | Name of the bucket that stores board images |
+| `S3_BUCKET_NAME` | Name of the bucket that stores card images |
 
 These URLs point at the Docker database on host port `5433`. If `SQLALCHEMY_DATABASE_URI` is not set, the app falls back to the same Docker development database.
 
@@ -242,26 +236,26 @@ The image endpoints need an S3 bucket that the API can write to and that browser
 3. Leave **Object Ownership** on "ACLs disabled".
 4. Under **Block Public Access**, turn off "Block public access to buckets and objects granted through new public bucket or access point policies" and "…through any public bucket or access point policies". This lets the bucket policy below make images readable.
 
-### 2. Allow public reads of board images
+### 2. Allow public reads of card images
 
-Images are shown with `<img src={board.image_url} />`, so the browser must be able to load them without credentials. In the bucket's **Permissions → Bucket policy**, add (replace `your-bucket-name`):
+Images are shown with `<img src={card.image_url} />`, so the browser must be able to load them without credentials. In the bucket's **Permissions → Bucket policy**, add (replace `your-bucket-name`):
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "PublicReadBoardImages",
+      "Sid": "PublicReadCardImages",
       "Effect": "Allow",
       "Principal": "*",
       "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::your-bucket-name/boards/*"
+      "Resource": "arn:aws:s3:::your-bucket-name/cards/*"
     }
   ]
 }
 ```
 
-Only objects under `boards/` are public. Nothing else in the bucket is exposed.
+Only objects under `cards/` are public. Nothing else in the bucket is exposed.
 
 ### 3. Create credentials for the API
 
@@ -274,7 +268,7 @@ Create an IAM user (or role, on a host that supports one) for the backend, with 
     {
       "Effect": "Allow",
       "Action": ["s3:PutObject", "s3:DeleteObject"],
-      "Resource": "arn:aws:s3:::your-bucket-name/boards/*"
+      "Resource": "arn:aws:s3:::your-bucket-name/cards/*"
     }
   ]
 }
@@ -284,13 +278,13 @@ Create an access key for that user and put it in `.env` as `AWS_ACCESS_KEY_ID` a
 
 ### How the upload works
 
-1. React sends the image file to `POST /boards/<board_id>/image` as `multipart/form-data`, in a field named `image`.
-2. Flask checks that the board exists and that the file is a PNG, JPEG, GIF or WebP image.
-3. Flask uploads the file to S3 with `boto3`, under the key `boards/<board_id>/<random-id><ext>`, and sets its `Content-Type`.
-4. Flask saves the public URL, `https://<bucket>.s3.<region>.amazonaws.com/<key>`, in the board's `image_url` column and returns the updated board.
-5. React shows the image from `board.image_url`.
+1. React sends the image file to `POST /cards/<card_id>/image` as `multipart/form-data`, in a field named `image`.
+2. Flask checks that the card exists and that the file is a PNG, JPEG, GIF or WebP image.
+3. Flask uploads the file to S3 with `boto3`, under the key `cards/<card_id>/<random-id><ext>`, and sets its `Content-Type`.
+4. Flask saves the public URL, `https://<bucket>.s3.<region>.amazonaws.com/<key>`, in the card's `image_url` column and returns the updated card.
+5. React shows the image from `card.image_url`.
 
-Removing an image (`DELETE /boards/<board_id>/image`) deletes the S3 object and sets `image_url` back to `null`.
+Removing an image (`DELETE /cards/<card_id>/image`) deletes the S3 object and sets `image_url` back to `null`.
 
 Uploads are capped at 5 MB with `app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024` in `create_app`. Larger files get a `413` response.
 
@@ -369,23 +363,23 @@ Apply the migration:
 flask db upgrade
 ```
 
-For example, the board image column is added with:
+For example, the card image column is added with:
 
 ```python
-# app/models/board.py
+# app/models/card.py
 from typing import Optional
 
 image_url: Mapped[Optional[str]]
 ```
 
-Also add `image_url=self.image_url` to `Board.to_dict()`.
+Also add `image_url=self.image_url` to `Card.to_dict()`.
 
 ```bash
-flask db migrate -m "add image_url to board"
+flask db migrate -m "add image_url to card"
 flask db upgrade
 ```
 
-The column is optional, so existing boards without an image keep working.
+The column is optional, so existing cards without an image keep working.
 
 **Important:** Changes to SQLAlchemy models do not automatically update the PostgreSQL database. Database schema changes must be applied through migrations.
 
@@ -407,7 +401,7 @@ The API is available at `http://127.0.0.1:5000`.
 
 ## API Documentation
 
-The API exposes endpoints for managing boards, cards, and board images.
+The API exposes endpoints for managing boards, cards, and card images.
 
 All JSON endpoints use `application/json` unless otherwise specified. The image upload endpoint uses `multipart/form-data`.
 
@@ -423,8 +417,8 @@ All JSON endpoints use `application/json` unless otherwise specified. The image 
 | POST | `/boards/<board_id>/cards` | Create a card for a board | `{ "message": "..." }` | New Card object |
 | DELETE | `/cards/<card_id>` | Delete a card | – | Success message |
 | PUT | `/cards/<card_id>/like` | Update a card's like count | `{ "delta": 1 }` | Updated Card object |
-| POST | `/boards/<board_id>/image` | Upload a board background image | Image file (`multipart/form-data`) | Updated Board with `image_url` |
-| DELETE | `/boards/<board_id>/image` | Remove a board background image | – | Updated Board with `image_url: null` |
+| POST | `/cards/<card_id>/image` | Add an image to a card | Image file (`multipart/form-data`) | Updated Card with `image_url` |
+| DELETE | `/cards/<card_id>/image` | Remove a card's image | – | Updated Card with `image_url: null` |
 
 ### Board Routes
 
@@ -439,8 +433,7 @@ Example response (`200`):
   {
     "board_id": 1,
     "title": "Pick-me-ups",
-    "owner": "Shameka",
-    "image_url": null
+    "owner": "Shameka"
   }
 ]
 ```
@@ -454,7 +447,7 @@ Request body:
 ```json
 {
   "title": "Pick-me-ups",
-  "owner": "Shameka"
+  "owner": "Jane"
 }
 ```
 
@@ -466,8 +459,7 @@ Example response (`201`):
 {
   "board_id": 1,
   "title": "Pick-me-ups",
-  "owner": "Shameka",
-  "image_url": null
+  "owner": "Jane"
 }
 ```
 
@@ -483,8 +475,7 @@ Example response (`200`):
 {
   "board_id": 1,
   "title": "Pick-me-ups",
-  "owner": "Shameka",
-  "image_url": null
+  "owner": "Jane"
 }
 ```
 
@@ -492,7 +483,7 @@ Returns `400` for an invalid ID (for example `/boards/abc`) and `404` if the boa
 
 #### DELETE `/boards/<board_id>`
 
-Deletes a board and its associated cards. If the board has a background image, its S3 object is deleted too.
+Deletes a board and its associated cards. Any card images are deleted from S3 too.
 
 Returns a success response when the board is deleted, `400` for an invalid ID, and `404` if the board does not exist.
 
@@ -510,7 +501,8 @@ Example response (`200`):
     "card_id": 1,
     "board_id": 1,
     "message": "You've got this!",
-    "likes_count": 88
+    "likes_count": 88,
+    "image_url": null
   }
 ]
 ```
@@ -538,7 +530,8 @@ Example response (`201`):
   "card_id": 1,
   "board_id": 1,
   "message": "You've got this!",
-  "likes_count": 0
+  "likes_count": 0,
+  "image_url": null
 }
 ```
 
@@ -546,7 +539,7 @@ Returns `400` if the message is missing, empty or too long, and `404` if the boa
 
 #### DELETE `/cards/<card_id>`
 
-Deletes a card.
+Deletes a card. If the card has an image, its S3 object is deleted too.
 
 Returns a success response when the card is deleted, `400` for an invalid ID, and `404` if the card does not exist.
 
@@ -571,17 +564,18 @@ Example response (`200`):
   "card_id": 1,
   "board_id": 1,
   "message": "You've got this!",
-  "likes_count": 89
+  "likes_count": 89,
+  "image_url": null
 }
 ```
 
 Returns `400` if `delta` is missing or not an integer, and `404` if the card does not exist.
 
-### Board Image Routes
+### Card Image Routes
 
-#### POST `/boards/<board_id>/image`
+#### POST `/cards/<card_id>/image`
 
-Uploads a background image for a board to S3 and saves its URL on the board. Uploading a new image replaces the old one, and the old S3 object is deleted.
+Uploads an image for a card to S3 and saves its URL on the card. The card must already exist, so create it with `POST /boards/<board_id>/cards` first. Uploading a new image replaces the old one, and the old S3 object is deleted.
 
 Request: `multipart/form-data` with the file in a field named `image`.
 
@@ -592,7 +586,7 @@ Example request from React:
 ```js
 const formData = new FormData();
 formData.append("image", file); // file from <input type="file" accept="image/*">
-axios.post(`${API_URL}/boards/${boardId}/image`, formData);
+axios.post(`${API_URL}/cards/${cardId}/image`, formData);
 ```
 
 Don't set the `Content-Type` header yourself; the browser sets it correctly for `FormData`.
@@ -600,42 +594,44 @@ Don't set the `Content-Type` header yourself; the browser sets it correctly for 
 Example with curl:
 
 ```bash
-curl -X POST -F "image=@background.png" http://127.0.0.1:5000/boards/1/image
+curl -X POST -F "image=@photo.png" http://127.0.0.1:5000/cards/1/image
 ```
 
 Example response (`200`):
 
 ```json
 {
+  "card_id": 1,
   "board_id": 1,
-  "title": "Pick-me-ups",
-  "owner": "Shameka",
-  "image_url": "https://your-bucket-name.s3.us-west-2.amazonaws.com/boards/1/3f2a9c0e8b1d4e6fa7c5d2b19e0f4a63.png"
+  "message": "You've got this!",
+  "likes_count": 0,
+  "image_url": "https://your-bucket-name.s3.us-west-2.amazonaws.com/cards/1/3f2a9c0e8b1d4e6fa7c5d2b19e0f4a63.png"
 }
 ```
 
 | Status | When |
 |---|---|
 | `400` | No file in the `image` field, or the file is not an allowed image type |
-| `404` | The board does not exist |
+| `404` | The card does not exist |
 | `413` | The file is larger than 5 MB |
 
-#### DELETE `/boards/<board_id>/image`
+#### DELETE `/cards/<card_id>/image`
 
-Deletes the board's image from S3 and sets `image_url` to `null`.
+Deletes the card's image from S3 and sets `image_url` to `null`.
 
 Example response (`200`):
 
 ```json
 {
+  "card_id": 1,
   "board_id": 1,
-  "title": "Pick-me-ups",
-  "owner": "Shameka",
+  "message": "You've got this!",
+  "likes_count": 0,
   "image_url": null
 }
 ```
 
-Returns `404` if the board does not exist. If the board has no image, it returns the board unchanged with `image_url: null`.
+Returns `404` if the card does not exist. If the card has no image, it returns the card unchanged with `image_url: null`.
 
 ### Error Responses
 
@@ -657,15 +653,6 @@ Run the tests:
 pytest
 ```
 
-Run them with a coverage report:
-
-```bash
-pytest --cov=app --cov-report=term-missing
-```
-
-Use `--cov-report=html` for a clickable report in `htmlcov/index.html`.
-
-The fixtures in `tests/conftest.py` create the tables before each test and drop them afterward, and provide sample boards and cards.
 
 **Image tests never call real S3.** Use pytest's `monkeypatch` to replace the S3 client's `upload_fileobj` and `delete_object`, then check that `image_url` was saved or cleared. This keeps tests fast, free, and runnable without AWS credentials, including in CI.
 
@@ -691,7 +678,7 @@ CI does not need AWS credentials, because the image tests mock S3.
 ## Design Decisions
 
 - **Deleting a board deletes its cards.** Cards cannot exist without a board, so the delete cascades.
-- **Images stay in object storage.** The image file lives in S3, and the database stores only its URL, so the `board` table stays small and images survive app redeploys.
+- **Images stay in object storage.** The image file lives in S3, and the database stores only its URL, so the `card` table stays small and images survive app redeploys.
 - **Likes are a counter on the card.** The like endpoint is a PUT that adds `delta` to `likes_count` and returns the updated card.
 - **Validation happens twice.** The frontend forms check input before sending, and the API checks it again and returns a `400` with an error message.
 - **Sorting happens in the frontend.** The API returns boards and cards in ID order, and `CardList` sorts cards by the user's choice.
