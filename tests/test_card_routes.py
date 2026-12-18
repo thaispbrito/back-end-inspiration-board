@@ -145,3 +145,88 @@ def test_get_cards_for_board_not_found(client):
 
     assert response.status_code == 404
     assert response.get_json() == {"message": "Board 999 not found"}
+
+
+### Tests for Updating a Like Count for a Card ###
+
+def test_like_card_increases_likes_count(client, board_with_cards):
+    # Arrange
+    card = board_with_cards.cards[0]
+    original_likes_count = card.likes_count
+
+    # Act
+    response = client.put(
+        f"/cards/{card.card_id}/like",
+        json={"delta": 1},
+    )
+
+    # Assert
+    assert response.status_code == 204
+
+    updated_card = db.session.get(Card, card.card_id)
+    assert updated_card.likes_count == original_likes_count + 1
+
+
+def test_unlike_card_decreases_likes_count(client, board_with_cards):
+    # Arrange
+    card = board_with_cards.cards[0]
+    card.likes_count = 1
+    db.session.commit()
+
+    # Act
+    response = client.put(
+        f"/cards/{card.card_id}/like",
+        json={"delta": -1},
+    )
+
+    # Assert
+    assert response.status_code == 204
+
+    updated_card = db.session.get(Card, card.card_id)
+    assert updated_card.likes_count == 0
+
+
+def test_unlike_card_does_not_decrease_likes_below_zero(
+    client, board_with_cards
+):
+    # Arrange
+    card = board_with_cards.cards[0]
+    assert card.likes_count == 0
+
+    # Act
+    response = client.put(
+        f"/cards/{card.card_id}/like",
+        json={"delta": -1},
+    )
+
+    # Assert
+    assert response.status_code == 204
+
+    updated_card = db.session.get(Card, card.card_id)
+    assert updated_card.likes_count == 0
+
+
+def test_like_card_not_found(client):
+    # Act
+    response = client.put(
+        "/cards/999/like",
+        json={"delta": 1},
+    )
+
+    # Assert
+    assert response.status_code == 404
+    assert response.get_json() == {"message": "Card 999 not found"}
+
+
+def test_like_card_invalid_id(client):
+    # Act
+    response = client.put(
+        "/cards/not-a-number/like",
+        json={"delta": 1},
+    )
+
+    # Assert
+    assert response.status_code == 400
+    assert response.get_json() == {
+        "message": "Card not-a-number invalid"
+    }
