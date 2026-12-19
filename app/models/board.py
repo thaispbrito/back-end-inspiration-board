@@ -15,12 +15,19 @@ class Board(db.Model):
         cascade="all, delete-orphan",
     )
 
-    def to_dict(self):
-        return dict(
+    def to_dict(self, with_cards=False):
+        board_dict = dict(
             board_id=self.board_id,
             title=self.title,
             owner=self.owner,
         )
+
+        if with_cards:
+            board_dict["cards"] = [
+                card.to_dict() for card in self.cards
+            ]
+
+        return board_dict
 
     @classmethod
     def from_dict(cls, board_data):
