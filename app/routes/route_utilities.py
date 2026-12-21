@@ -41,3 +41,14 @@ def get_models(cls):
     models_response = [model.to_dict() for model in models]
 
     return models_response
+
+
+def validate_int_field(data, field):
+    value = data.get(field)
+
+    if value is None:
+        abort(make_response({"message": f"Missing '{field}' in request body"}, 400))
+    if not isinstance(value, int) or isinstance(value, bool):
+        abort(make_response({"message": f"'{field}' must be an integer"}, 400))
+
+    return value
