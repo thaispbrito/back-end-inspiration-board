@@ -232,6 +232,57 @@ def test_like_card_invalid_id(client):
     }
 
 
+def test_like_card_with_string_delta_returns_400(client, board_with_cards):
+    # Arrange
+    card = board_with_cards.cards[0]
+
+    # Act
+    response = client.put(
+        f"/cards/{card.card_id}/like",
+        json={"delta": "not-an-integer"},
+    )
+
+    # Assert
+    assert response.status_code == 400
+    assert response.get_json() == {
+        "message": "'delta' must be an integer"
+    }
+
+
+def test_like_card_with_float_delta_returns_400(client, board_with_cards):
+    # Arrange
+    card = board_with_cards.cards[0]
+
+    # Act
+    response = client.put(
+        f"/cards/{card.card_id}/like",
+        json={"delta": 1.5},
+    )
+
+    # Assert
+    assert response.status_code == 400
+    assert response.get_json() == {
+        "message": "'delta' must be an integer"
+    }
+
+    
+def test_like_card_with_boolean_delta_returns_400(client, board_with_cards):
+    # Arrange
+    card = board_with_cards.cards[0]
+
+    # Act
+    response = client.put(
+        f"/cards/{card.card_id}/like",
+        json={"delta": True},
+    )
+
+    # Assert
+    assert response.status_code == 400
+    assert response.get_json() == {
+        "message": "'delta' must be an integer"
+    }    
+
+
 ### Tests for Deleting a Card ###
 
 def test_delete_card(client, board_with_cards):
