@@ -1,5 +1,6 @@
 from app.db import db
 from app.models.board import Board
+from app.models.card import Card
 
 
 # Tests that a board can be created and returns its saved information.
@@ -142,4 +143,23 @@ def test_update_board_empty_object(client, one_board):
     assert get_response.json["title"] == "Weekend Plans"
     assert get_response.json["owner"] == "Maria"
 
-    
+
+# Tests that deleting a board also deletes its associated cards.
+def test_delete_board_deletes_cards(client, app, one_board):
+    with app.app_context():
+        card = Card(
+            message="Visit the beach",
+            board_id=one_board.board_id
+        )
+        db.session.add(card)
+        db.session.commit()
+
+        card_id = card.card_id
+
+    response = client.delete(f"/boards/{one_board.board_id}")
+
+    assert response.status_code == 204
+
+    with app.app_context():
+        assert db.session.get(Board, one_board.board_id) is None
+        assert db.session.get(Card, card_id) is None
