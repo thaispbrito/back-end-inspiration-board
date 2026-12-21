@@ -127,3 +127,19 @@ def test_get_board_not_found(client):
 
     assert response.status_code == 404
     assert response.json["message"] == "Board 999 not found"
+
+# Tests that updating a board with an empty JSON object leaves it unchanged.
+def test_update_board_empty_object(client, one_board):
+    response = client.put(
+        f"/boards/{one_board.board_id}",
+        json={}
+    )
+
+    assert response.status_code == 204
+
+    get_response = client.get(f"/boards/{one_board.board_id}")
+
+    assert get_response.json["title"] == "Weekend Plans"
+    assert get_response.json["owner"] == "Maria"
+
+    
