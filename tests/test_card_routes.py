@@ -18,6 +18,7 @@ def test_create_card(client, one_board):
     assert response.status_code == 201
     assert response_body["message"] == "Go skiing this weekend!"
     assert response_body["likes_count"] == 0
+    assert response_body["image_url"] is None
 
 
 # Card must contain a message
@@ -37,6 +38,23 @@ def test_create_card_must_contain_message(client, one_board):
     }
 
     assert db.session.scalars(db.select(Card)).all() == []
+
+
+# Card message must be text
+def test_create_card_message_must_be_text(client, one_board):
+    # Act
+    response = client.post(
+        f"/boards/{one_board.board_id}/cards",
+        json={"message": 123},
+    )
+
+    # Assert
+    assert response.status_code == 400
+    assert response.get_json() == {
+        "details": "Message must be text"
+    }
+
+    assert db.session.scalars(db.select(Card)).all() == []    
 
 
 # Card message cannot be empty
@@ -138,6 +156,7 @@ def test_get_cards_for_board_with_cards(client, board_with_cards):
         "First card",
         "Second card",
     ]
+    assert all(card["image_url"] is None for card in response_body["cards"])
 
 
 def test_get_cards_for_board_not_found(client):
@@ -204,6 +223,27 @@ def test_unlike_card_does_not_decrease_likes_below_zero(
 
     updated_card = db.session.get(Card, card.card_id)
     assert updated_card.likes_count == 0
+
+
+def test_like_card_must_contain_delta(client, board_with_cards):
+    # Arrange
+    card = board_with_cards.cards[0]
+    original_likes_count = card.likes_count
+
+    # Act
+    response = client.put(
+        f"/cards/{card.card_id}/like",
+        json={},
+    )
+
+    # Assert
+    assert response.status_code == 400
+    assert response.get_json() == {
+        "message": "Missing 'delta' in request body"
+    }
+
+    unchanged_card = db.session.get(Card, card.card_id)
+    assert unchanged_card.likes_count == original_likes_count    
 
 
 def test_like_card_not_found(client):
