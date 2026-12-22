@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, String
-from typing import TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
 from ..db import db
 
 if TYPE_CHECKING:
@@ -11,7 +11,7 @@ class Card(db.Model):
     card_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     message: Mapped[str] = mapped_column(String(40))
     likes_count: Mapped[int] = mapped_column(default=0)
-    image_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    image_url: Mapped[Optional[str]]
 
     board_id: Mapped[int] = mapped_column(
         ForeignKey("board.board_id"),
